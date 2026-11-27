@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa Exchange</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, festive, quietly elegant; a family exchange, not a toy.
+   IDEA: a sealed gift tag you open to learn your person.
+   PICTURE: the tag itself, the working reveal card at the top.
+   COLOUR and TYPE: cranberry field, pine support, gold accent; DM Serif Display + Figtree.
+   LAYOUT: one calm column, tabs for match, questionnaire, organizer. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#170a0e);--ink:light-dark(#22161a,#f6ecee);--mute:light-dark(#6d5a60,#c3aab1);
+--red:#a8102f;--red2:light-dark(#8c0c26,#c8274a);--pine:light-dark(#0f3d2e,#7fc4a4);--gold:#e3b04b;
+--card:light-dark(#fff,#22121a);--line:light-dark(#ead9dd,#3e2630);--soft:light-dark(#fbf1f3,#2a1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,6vw,48px)}h2{font-size:28px;margin-bottom:12px}h3{font-size:20px}
+.top{background:var(--red);color:#fff;padding:28px max(5vw,16px) 0;position:relative;overflow:hidden}
+.top p{margin:6px 0 0;opacity:.9}
+.snow{position:absolute;inset:0;pointer-events:none;opacity:.18}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{background:rgba(255,255,255,.16);border-radius:99px;padding:4px 12px;font-size:14px;white-space:nowrap}
+nav{display:flex;gap:4px;margin-top:22px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:600;min-height:44px}
+nav a[aria-current=true]{background:var(--bg);color:var(--red2)}
+main{max-width:760px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
+.muted{color:var(--mute)}.small{font-size:14px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,textarea,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:88px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 18px;min-height:44px;cursor:pointer;background:var(--red);color:#fff}
+button.ghost{background:transparent;color:var(--red2);border:1px solid var(--line)}
+button.pine{background:var(--pine);color:light-dark(#fff,#0b1f17)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.items{list-style:none;padding:0;margin:0;counter-reset:n}
+.items li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;margin-bottom:10px}
+.items li::before{counter-increment:n;content:counter(n);font-weight:700;color:var(--red2);padding-top:12px;text-align:right}
+.items .pair{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px}
+@media(max-width:600px){.items .pair{grid-template-columns:minmax(0,1fr)}}
+.status{min-height:24px;font-size:14px;margin-top:10px}
+.ok{color:var(--pine)}.err{color:var(--red2)}
+.tag{position:relative;max-width:520px;margin:4px auto 8px}
+.tag svg{width:100%;height:auto;display:block}
+.tagtext{position:absolute;left:30%;right:7%;top:22%;bottom:18%;display:flex;flex-direction:column;justify-content:center;color:#2a1a10}
+.tagtext .lbl{font-size:14px;letter-spacing:.02em}
+.tagtext .who{font-family:"DM Serif Display",serif;font-size:clamp(24px,6vw,40px);line-height:1.05;overflow-wrap:anywhere}
+.qgroup{margin-top:22px;font-family:"DM Serif Display",serif;font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:var(--soft);color:var(--ink);font-weight:600;border:1px solid var(--line);border-radius:99px;padding:8px 16px}
+.chips button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.ans{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:4px 14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ans dt{color:var(--mute);font-size:14px}.ans dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:600px){.ans{grid-template-columns:minmax(0,1fr)}}
+.anshead{margin:18px 0 4px;font-family:"DM Serif Display",serif;font-size:20px;color:var(--red2)}
+.people{list-style:none;padding:0;margin:0}
+.people li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.people li:last-child{border:0}
+.badge{font-size:13px;padding:2px 10px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.bar{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--gold)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;padding:16px;z-index:5}
+.modal.on{display:grid}.modal .card{max-width:440px;width:100%}
+[hidden]{display:none!important}
+@keyframes lift{from{transform:translateY(10px) rotate(-2deg);opacity:0}to{transform:none;opacity:1}}
+.reveal{animation:lift .6s ease-out}
+@media(prefers-reduced-motion:reduce){.reveal{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="snow" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="#fff"><circle cx="20" cy="20" r="3"/><circle cx="80" cy="60" r="2"/><circle cx="140" cy="18" r="4"/><circle cx="200" cy="80" r="2"/><circle cx="260" cy="30" r="3"/><circle cx="320" cy="70" r="4"/><circle cx="380" cy="22" r="2"/><circle cx="50" cy="100" r="2"/><circle cx="300" cy="110" r="3"/></g></svg>
+  <h1>Secret Santa</h1>
+  <p id="msg">Fill in your questionnaire, then wait for the draw. Nobody sees who drew whom.</p>
+  <div class="meta" id="meta"></div>
+  <nav id="nav" hidden>
+    <a href="#match" data-v="match">My person</a>
+    <a href="#questionnaire" data-v="questionnaire">My questionnaire</a>
+    <a href="#organizer" data-v="organizer" hidden id="navOrg">Organizer</a>
+  </nav>
+  <div style="height:22px" id="navSpacer"></div>
+</header>
+<main>
+  <div id="gate" class="card"><p class="muted">Loading…</p></div>
+
+  <section id="v-signin" hidden>
+    <div class="card">
+      <h2>Sign in to join</h2>
+      <p class="muted">Use the email you gave the organizer. No password needed.</p>
+      <button type="button" id="gBtn" style="width:100%">Sign in with Google</button>
+      <p class="muted small" style="margin-top:18px">No Google account? Get a one time sign in link by email.</p>
+      <form id="linkForm" class="row">
+        <input id="linkEmail" type="email" autocomplete="email" placeholder="you@example.com" required style="flex:1 1 220px">
+        <button type="submit" class="ghost">Email me a link</button>
+      </form>
+      <p class="muted small">Open the link on this same phone or computer.</p>
+      <div class="status" id="signStatus" role="status"></div>
+    </div>
+  </section>
+
+  <section id="v-confirm" hidden>
+    <form class="card" id="confirmForm">
+      <h2>Confirm your email</h2>
+      <p class="muted">You opened the sign in link on a different device. Type the same email to finish.</p>
+      <input id="confirmEmail" type="email" autocomplete="email" required>
+      <div class="row" style="margin-top:12px"><button type="submit">Finish signing in</button></div>
+      <div class="status" id="confirmStatus" role="status"></div>
+    </form>
+  </section>
+
+  <section id="v-denied" hidden>
+    <div class="card">
+      <h2>You're not on the list yet</h2>
+      <p class="muted">You signed in as <strong id="deniedEmail"></strong>. Ask the organizer to add this email, or sign in with the email you gave them.</p>
+      <button type="button" class="ghost signout">Sign out</button>
+    </div>
+  </section>
+
+  <section id="v-match" hidden>
+    <div class="card">
+      <div class="tag" id="tagWrap">
+        <svg viewBox="0 0 520 260" aria-hidden="true">
+          <path d="M60 30 Q20 10 8 60" stroke="var(--gold)" stroke-width="4" fill="none"/>
+          <path d="M60 30 Q30 80 4 90" stroke="var(--gold)" stroke-width="4" fill="none"/>
+          <path d="M120 20 H500 a12 12 0 0 1 12 12 V228 a12 12 0 0 1 -12 12 H120 L40 130 Z" fill="#f4e7c8" stroke="#c9a45a" stroke-width="3"/>
+          <path d="M124 30 H496 V230 H124 L54 130 Z" fill="none" stroke="#c9a45a" stroke-width="1.5" stroke-dasharray="6 6"/>
+          <circle cx="92" cy="130" r="14" fill="var(--bg)" stroke="#c9a45a" stroke-width="3"/>
+          <path d="M92 130 Q70 70 60 30" stroke="var(--gold)" stroke-width="4" fill="none"/>
+        </svg>
+        <div class="tagtext"><span class="lbl" id="tagLbl">To be revealed</span><span class="who" id="tagWho">Not drawn yet</span></div>
+      </div>
+      <div class="row" style="justify-content:center"><button id="revealBtn" hidden>Open my tag</button></div>
+      <p class="muted small" id="matchNote" style="text-align:center">The organizer runs the draw once everyone has joined.</p>
+    </div>
+    <div class="card" id="recCard" hidden>
+      <h2 id="recTitle">Their answers</h2>
+      <div id="recAnswers"></div>
+      <p class="small muted">If they change their answers, your copy updates the next time the organizer opens the app. Keep it secret.</p>
+    </div>
+  </section>
+
+  <section id="v-questionnaire" hidden>
+    <form class="card" id="qForm">
+      <h2>Secret Santa questionnaire</h2>
+      <p class="muted small">Only you and your Santa can see your answers. Skip anything you'd rather not share.</p>
+      <label for="fName">Let's start with your name</label>
+      <input id="fName" maxlength="40" required autocomplete="name">
+      <div id="fQs"></div>
+      <h3 style="margin-top:22px">Pick 3 to 4 gift styles you love</h3>
+      <p class="muted small" id="styleCount">0 of 4 picked</p>
+      <div class="chips" id="fStyles"></div>
+      <label for="q_else">Anything else you would like to tell your Santa?</label>
+      <textarea id="q_else" maxlength="600"></textarea>
+      <div class="row" style="margin-top:16px"><button type="submit" id="saveBtn">Save my answers</button></div>
+      <div class="status" id="saveStatus" role="status"></div>
+    </form>
+  </section>
+
+  <section id="v-organizer" hidden>
+    <div class="card">
+      <h2>Invite list</h2>
+      <p class="muted small">Only these emails can sign in. Only you can see this list. Paste one or more, separated by commas or new lines.</p>
+      <textarea id="inviteBox" placeholder="name@gmail.com, other@yahoo.com"></textarea>
+      <div class="row" style="margin-top:10px"><button type="button" id="inviteAdd">Add emails</button></div>
+      <div class="status" id="inviteStatus" role="status"></div>
+      <p class="small muted"><span id="joinCount">0</span> of <span id="inviteCount">0</span> invited have answered</p>
+      <div class="bar"><i id="joinBar" style="width:0"></i></div>
+      <ul class="people" id="people"></ul>
+      <p class="small muted" id="drawWarn"></p>
+    </div>
+    <div class="card">
+      <h2>Share the link</h2>
+      <p class="muted small">Send this to everyone by text or email. They sign in with the email you added.</p>
+      <div class="row"><input id="shareUrl" readonly style="flex:1 1 240px"><button type="button" class="ghost" id="copyBtn">Copy</button></div>
+    </div>
+    <div class="card">
+      <h2>Exclusions</h2>
+      <p class="muted small">Two people in a pair never draw each other, either way. People appear here after they save their name. Only you can see this list.</p>
+      <div class="grid2"><select id="exA" aria-label="First person"></select><select id="exB" aria-label="Second person"></select></div>
+      <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="exAdd">Add pair</button></div>
+      <ul class="people" id="exList"></ul>
+      <div class="status" id="exStatus" role="status"></div>
+    </div>
+    <div class="card">
+      <h2>Run the draw</h2>
+      <p class="muted small">The draw runs in your browser and saves each match where only that Santa can read it. This page never shows you the matches or anyone's answers, so you can play too. Open this page now and then after the draw so late answer changes reach each Santa.</p>
+      <div class="row"><button type="button" class="pine" id="drawBtn">Draw names</button><button type="button" class="ghost" id="resetBtn">Undo draw</button></div>
+      <div class="status" id="drawStatus" role="status"></div>
+    </div>
+    <form class="card" id="evForm">
+      <h2>Event details</h2>
+      <div class="grid2">
+        <div><label for="eDate">Exchange date</label><input id="eDate" type="date"></div>
+        <div><label for="eBudget">Budget</label><input id="eBudget" maxlength="20" placeholder="$30"></div>
+      </div>
+      <label for="eMsg">Message to everyone</label><input id="eMsg" maxlength="160" placeholder="Gifts come wrapped, names on the tag">
+      <div class="row" style="margin-top:14px"><button type="submit">Save details</button></div>
+      <div class="status" id="evStatus" role="status"></div>
+    </form>
+  </section>
+
+  <p class="small muted" id="whoami" hidden style="text-align:center">Signed in as <span id="meEmail"></span> · <button type="button" class="ghost signout" style="min-height:36px;padding:4px 12px">Sign out</button></p>
+</main>
+
+<div class="modal" id="modal"><div class="card"><h3 id="mTitle"></h3><p id="mBody" class="muted"></p><div class="row"><button id="mYes">Continue</button><button class="ghost" id="mNo">Cancel</button></div></div></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, doc, collection, getDoc, setDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const app = initializeApp({
+  apiKey: "AIzaSyC7z87nWcktsMJ687ir7NEDmuEeLI0MHTQ",
+  authDomain: "secret-santa-6bf4d.firebaseapp.com",
+  projectId: "secret-santa-6bf4d",
+  storageBucket: "secret-santa-6bf4d.firebasestorage.app",
+  messagingSenderId: "693452457725",
+  appId: "1:693452457725:web:f6253d3e4c886315876094"
+});
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k){ try { return localStorage.getItem(k) } catch(e){ return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch(e){} }, del(k){ try { localStorage.removeItem(k) } catch(e){} } };
+const HERE = location.origin + location.pathname;
+
+const S = { uid:null, email:'', owner:false, loaded:false, unsubs:[],
+  profiles:{}, config:{}, assign:null, myAns:null,
+  allAns:{}, assignAll:{}, excl:[], allowed:[], members:{} };
+
+/* ---------- questionnaire ---------- */
+const QS = [
+ {g:'Tell me your…', q:[['perfume','Favorite perfume / makeup item / brand'],['clothesBrand','Favorite clothing brand / store'],['book','Favorite book'],['color','Favorite color'],['sport','Favorite sport / athlete'],['drink','Favorite drink']]},
+ {g:'What is your…', q:[['shoe','Shoe size'],['size','Shirt / dress / pant size'],['closet','Closet in need of']]},
+ {g:'Explain, describe or mention…', q:[['neverBought','Items you love but never got a chance to buy',1],['memorabilia','Memorabilia you would love to own',1],['noNo','Gifts you absolutely do NOT want (big NO NOs)',1]]}];
+const STYLES = ['Handmade','Fitness','Makeup','Clothing','Watchable','Eatable','Playable','Collectible','Quality','Quantity','Eco friendly','Sports','Cute','Gadgets','Sentimental','Silly','Funny','Decorative','Pets'];
+const MAXS = 4; let picked = [];
+const ALLQ = QS.flatMap(s => s.q), TOTALQ = ALLQ.length + 1;
+$('fQs').innerHTML = QS.map(s => `<div class="qgroup">${esc(s.g)}</div>` + s.q.map(([k,l,big]) => `<label for="q_${k}">${esc(l)}</label>` + (big ? `<textarea id="q_${k}" maxlength="400"></textarea>` : `<input id="q_${k}" maxlength="120">`)).join('')).join('');
+function drawStyles(){ $('fStyles').innerHTML = STYLES.map(s => `<button type="button" data-st="${esc(s)}" aria-pressed="${picked.includes(s)}">${esc(s)}</button>`).join(''); $('styleCount').textContent = picked.length + ' of ' + MAXS + ' picked'; }
+drawStyles();
+$('fStyles').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (!b) return; const s = b.dataset.st;
+  if (picked.includes(s)) picked = picked.filter(x => x !== s); else if (picked.length < MAXS) picked.push(s); else { $('styleCount').textContent = 'You can pick up to 4. Tap one to unpick it.'; return; }
+  drawStyles(); });
+const answered = p => ALLQ.filter(([k]) => p && p.answers && p.answers[k]).length + ((p && p.styles || []).length ? 1 : 0);
+
+/* ---------- views ---------- */
+const appViews = ['match','questionnaire','organizer'];
+function show(v){ $('gate').hidden = true; ['signin','confirm','denied',...appViews].forEach(x => $('v-'+x).hidden = x !== v);
+  const inApp = appViews.includes(v); $('nav').hidden = !inApp; $('navSpacer').hidden = inApp; $('whoami').hidden = !S.uid;
+  document.querySelectorAll('#nav a').forEach(a => a.setAttribute('aria-current', a.dataset.v === v)); }
+function route(){ if (!S.loaded) return; let v = location.hash.slice(1); if (!appViews.includes(v) || (v === 'organizer' && !S.owner)) v = 'match'; show(v); }
+addEventListener('hashchange', route);
+function gate(t){ ['signin','confirm','denied',...appViews].forEach(x => $('v-'+x).hidden = true); $('gate').hidden = false; $('gate').innerHTML = `<p>${esc(t)}</p>`; }
+function ask(t,b){ return new Promise(res => { $('mTitle').textContent = t; $('mBody').textContent = b; $('modal').classList.add('on');
+  const done = v => { $('modal').classList.remove('on'); $('mYes').onclick = $('mNo').onclick = null; res(v); };
+  $('mYes').onclick = () => done(true); $('mNo').onclick = () => done(false); }); }
+const say = (id,t,bad) => { const e = $(id); e.textContent = t; e.className = 'status ' + (bad ? 'err' : 'ok'); };
+const nameOf = id => (S.profiles[id] && S.profiles[id].name) || 'Someone';
+const ids = () => Object.keys(S.profiles).filter(k => S.profiles[k].name).sort((a,b) => nameOf(a).localeCompare(nameOf(b)));
+
+/* ---------- sign in ---------- */
+$('gBtn').onclick = async () => { say('signStatus','Opening Google…');
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); say('signStatus',''); }
+  catch(e){ say('signStatus', e.code === 'auth/popup-blocked' ? 'Your browser blocked the Google window. Allow pop ups for this site and try again.' : e.code === 'auth/popup-closed-by-user' ? 'Sign in was cancelled.' : 'Google sign in did not work. Try the email link instead.', true); } };
+$('linkForm').addEventListener('submit', async e => { e.preventDefault(); const email = $('linkEmail').value.trim().toLowerCase();
+  say('signStatus','Sending…');
+  try { await sendSignInLinkToEmail(auth, email, { url: HERE, handleCodeInApp: true }); store.set('ss-email', email);
+    say('signStatus','Check your inbox (and spam) for a sign in link, then open it on this device.'); }
+  catch(err){ say('signStatus', err.code === 'auth/quota-exceeded' ? 'Too many sign in emails today. Use Google sign in, or try again tomorrow.' : 'Could not send the link. Check the email and try again.', true); } });
+async function finishLink(email){ try { await signInWithEmailLink(auth, email, location.href); store.del('ss-email'); history.replaceState(null, '', HERE); }
+  catch(e){ say('confirmStatus','That link expired or was already used. Request a new one.', true); history.replaceState(null, '', HERE); show('signin'); } }
+$('confirmForm').addEventListener('submit', e => { e.preventDefault(); finishLink($('confirmEmail').value.trim().toLowerCase()); });
+document.addEventListener('click', e => { if (e.target.closest('.signout')) signOut(auth); });
+
+/* ---------- render ---------- */
+function renderHeader(){ const c = S.config;
+  $('msg').textContent = c.message || 'Fill in your questionnaire, then wait for the draw. Nobody sees who drew whom.';
+  const chips = [];
+  if (c.date){ const d = new Date(c.date + 'T12:00:00'); chips.push('Exchange ' + (isNaN(d) ? c.date : d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))); }
+  if (c.budget) chips.push('Budget ' + c.budget);
+  chips.push(ids().length + ' joined');
+  $('meta').innerHTML = chips.map(x => `<span class="chip">${esc(x)}</span>`).join(''); }
+
+let formFilled = false;
+function fillForm(){ if (formFilled) return; const prof = S.profiles[S.uid];
+  if (prof && prof.name) $('fName').value = prof.name;
+  else if (!$('fName').value && auth.currentUser && auth.currentUser.displayName) $('fName').value = auth.currentUser.displayName;
+  const p = S.myAns; if (!p) return; const a = p.answers || {};
+  ALLQ.forEach(([k]) => { $('q_'+k).value = a[k] || ''; }); $('q_else').value = a.else || '';
+  picked = (p.styles || []).filter(s => STYLES.includes(s)).slice(0, MAXS); drawStyles(); formFilled = true; }
+
+function revealed(){ return !!(S.assign && store.get('ss-rev-' + S.uid) === S.assign.to); }
+function renderMatch(){ const a = S.assign, drawn = a && a.to;
+  $('revealBtn').hidden = !drawn || revealed();
+  if (!drawn){ $('tagLbl').textContent = 'To be revealed'; $('tagWho').textContent = 'Not drawn yet'; $('recCard').hidden = true;
+    $('matchNote').textContent = S.config.drawnAt ? 'The draw happened before you joined. Ask the organizer to redraw.' : 'The organizer runs the draw once everyone has joined.'; return; }
+  if (!revealed()){ $('tagLbl').textContent = 'Your person is sealed inside'; $('tagWho').textContent = '? ? ?'; $('recCard').hidden = true; $('matchNote').textContent = 'Open it somewhere nobody is looking over your shoulder.'; return; }
+  const pname = a.name || nameOf(a.to);
+  $('tagLbl').textContent = 'You are Secret Santa for'; $('tagWho').textContent = pname; $('matchNote').textContent = 'Keep it to yourself.';
+  $('recCard').hidden = false; $('recTitle').textContent = pname + "'s answers";
+  const ans = a.answers || {}; const row = (l,v) => `<dl class="ans"><dt>${esc(l)}</dt><dd>${v ? esc(v) : '<span class="muted">Not answered yet</span>'}</dd></dl>`;
+  $('recAnswers').innerHTML = QS.map(s => `<div class="anshead">${esc(s.g)}</div>` + s.q.map(([k,l]) => row(l, ans[k])).join('')).join('')
+    + `<div class="anshead">Gift styles they love</div>` + row('Picked', (a.styles || []).join(', '))
+    + `<div class="anshead">Anything else</div>` + row('Note to Santa', ans.else); }
+$('revealBtn').onclick = () => { store.set('ss-rev-' + S.uid, S.assign.to); renderMatch(); $('tagWrap').classList.remove('reveal'); void $('tagWrap').offsetWidth; $('tagWrap').classList.add('reveal'); };
+
+function renderOrg(){ if (!S.owner) return;
+  const byEmail = {}; Object.entries(S.members).forEach(([uid,m]) => { if (m && m.email) byEmail[m.email] = uid; });
+  const invited = S.allowed.slice().sort();
+  const done = invited.filter(e => byEmail[e] && answered(S.allAns[byEmail[e]]) > 0).length;
+  $('joinCount').textContent = done; $('inviteCount').textContent = invited.length; $('joinBar').style.width = (invited.length ? done / invited.length * 100 : 0) + '%';
+  $('people').innerHTML = invited.length ? invited.map(e => { const uid = byEmail[e]; const n = uid ? answered(S.allAns[uid]) : 0;
+    const status = !uid ? 'Not signed in yet' : n ? n + ' of ' + TOTALQ + ' answered' : 'Signed in, no answers';
+    const who = uid && S.profiles[uid] && S.profiles[uid].name ? S.profiles[uid].name + ' · ' : '';
+    return `<li><span style="overflow-wrap:anywhere">${esc(who)}<span class="muted small">${esc(e)}</span></span><span class="row"><span class="badge">${esc(status)}</span>${e !== S.email ? `<button class="ghost" data-rm="${esc(e)}">Remove</button>` : ''}</span></li>`; }).join('')
+    : '<li class="muted">No one invited yet. Add emails above, including your own.</li>';
+  const drawnSet = new Set(S.config.drawnIds || []), list = ids();
+  const late = S.config.drawnAt ? list.filter(id => !drawnSet.has(id)).length : 0, gone = S.config.drawnAt ? [...drawnSet].filter(id => !S.profiles[id]).length : 0;
+  $('drawWarn').textContent = S.config.drawnAt ? (late || gone ? `People changed since the draw (${late} new, ${gone} removed). Redraw so everyone is matched.` : 'Draw done. Everyone listed has a person.') : '';
+  const opts = '<option value="">Choose a person</option>' + list.map(id => `<option value="${esc(id)}">${esc(nameOf(id))}</option>`).join('');
+  const a = $('exA').value, b = $('exB').value; $('exA').innerHTML = opts; $('exB').innerHTML = opts; $('exA').value = a; $('exB').value = b;
+  $('exList').innerHTML = S.excl.length ? S.excl.map((p,i) => `<li><span>${esc(nameOf(p[0]))} and ${esc(nameOf(p[1]))}</span><button class="ghost" data-ex="${i}">Remove</button></li>`).join('') : '<li class="muted">No exclusions yet.</li>';
+  $('drawBtn').textContent = S.config.drawnAt ? 'Redraw names' : 'Draw names'; $('resetBtn').hidden = !S.config.drawnAt;
+  $('shareUrl').value = HERE;
+  if (!$('evForm').contains(document.activeElement)){ $('eDate').value = S.config.date || ''; $('eBudget').value = S.config.budget || ''; $('eMsg').value = S.config.message || ''; } }
+
+function render(){ if (!S.loaded) return; renderHeader(); fillForm(); renderMatch(); renderOrg(); route(); }
+
+/* ---------- participant save ---------- */
+$('qForm').addEventListener('submit', async e => { e.preventDefault(); const name = $('fName').value.trim();
+  if (!name){ say('saveStatus','Add your name first.', true); return; }
+  const answers = {}; ALLQ.forEach(([k]) => { const v = $('q_'+k).value.trim(); if (v) answers[k] = v; });
+  const el = $('q_else').value.trim(); if (el) answers.else = el;
+  const at = new Date().toISOString();
+  $('saveBtn').disabled = true; say('saveStatus','Saving…');
+  try { await setDoc(doc(db,'answers',S.uid), { answers, styles: picked.slice(), updatedAt: at });
+    await setDoc(doc(db,'profiles',S.uid), { name, updatedAt: at }); formFilled = true; say('saveStatus','Saved. Only you and your Santa can see these.'); }
+  catch(err){ say('saveStatus','Could not save. Check your connection and try again.', true); }
+  $('saveBtn').disabled = false; });
+
+/* ---------- organizer ---------- */
+const saveConfig = patch => setDoc(doc(db,'config','main'), Object.assign({}, S.config, patch));
+const saveExcl = list => setDoc(doc(db,'private','exclusions'), { pairs: list.map(p => ({a:p[0], b:p[1]})) });
+$('inviteAdd').onclick = async () => { const raw = $('inviteBox').value.split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+  const good = [...new Set(raw.filter(x => /^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(x)))], bad = raw.filter(x => !good.includes(x));
+  if (!good.length){ say('inviteStatus','No valid emails found.', true); return; }
+  try { for (const e of good) await setDoc(doc(db,'allowed',e), { addedAt: new Date().toISOString() });
+    $('inviteBox').value = bad.join('\n'); say('inviteStatus', `Added ${good.length}.` + (bad.length ? ` Check these: ${bad.join(', ')}` : ''), !!bad.length); }
+  catch(err){ say('inviteStatus','Could not add emails.', true); } };
+$('copyBtn').onclick = async () => { try { await navigator.clipboard.writeText(HERE); $('copyBtn').textContent = 'Copied'; } catch(e){ $('shareUrl').select(); } setTimeout(() => $('copyBtn').textContent = 'Copy', 2000); };
+$('exAdd').onclick = async () => { const a = $('exA').value, b = $('exB').value;
+  if (!a || !b || a === b){ say('exStatus','Pick two different people.', true); return; }
+  if (S.excl.some(p => (p[0]===a && p[1]===b) || (p[0]===b && p[1]===a))){ say('exStatus','That pair is already excluded.', true); return; }
+  try { await saveExcl([...S.excl, [a,b]]); say('exStatus','Pair added. Redraw if names were already drawn.'); } catch(e){ say('exStatus','Could not save the pair.', true); } };
+document.addEventListener('click', async e => { const ex = e.target.closest('[data-ex]'), rm = e.target.closest('[data-rm]');
+  if (ex){ try { await saveExcl(S.excl.filter((_,i) => i !== +ex.dataset.ex)); } catch(er){ say('exStatus','Could not remove.', true); } }
+  if (rm){ const em = rm.dataset.rm; const uid = Object.keys(S.members).find(k => S.members[k].email === em);
+    if (!await ask('Remove ' + em + '?', 'They lose access and their answers are deleted. If names were drawn, you will need to redraw.')) return;
+    try { await deleteDoc(doc(db,'allowed',em));
+      if (uid){ for (const c of ['assign','answers','profiles','members']) await deleteDoc(doc(db,c,uid)); await saveExcl(S.excl.filter(p => p[0] !== uid && p[1] !== uid)); } }
+    catch(er){ say('inviteStatus','Could not remove that person.', true); } } });
+
+function payload(to){ const A = S.allAns[to] || {}; return { name: nameOf(to), answers: A.answers || {}, styles: A.styles || [] }; }
+let syncing = false, syncAgain = false, syncT = 0;
+function queueSync(){ if (!S.owner) return; clearTimeout(syncT); syncT = setTimeout(sync, 1500); }
+async function sync(){ if (!S.owner || !S.loaded || !S.config.drawnAt) return; if (syncing){ syncAgain = true; return; } syncing = true;
+  try { for (const g of (S.config.drawnIds || [])){ const cur = S.assignAll[g]; if (!cur || !cur.to) continue; const want = payload(cur.to);
+      if (JSON.stringify({name:cur.name, answers:cur.answers || {}, styles:cur.styles || []}) !== JSON.stringify(want)) await setDoc(doc(db,'assign',g), Object.assign({ to: cur.to, at: cur.at }, want)); } }
+  catch(e){}
+  syncing = false; if (syncAgain){ syncAgain = false; queueSync(); } }
+
+function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function solve(people, pairs){ const bad = new Set(); pairs.forEach(([a,b]) => { bad.add(a+'|'+b); bad.add(b+'|'+a); });
+  const givers = shuffle(people), used = new Set(), out = {}; let steps = 0;
+  const go = i => { if (i === givers.length) return true; if (++steps > 200000) return false; const g = givers[i];
+    for (const r of shuffle(people)){ if (r === g || used.has(r) || bad.has(g+'|'+r)) continue; used.add(r); out[g] = r; if (go(i+1)) return true; used.delete(r); }
+    return false; };
+  return go(0) ? out : null; }
+$('drawBtn').onclick = async () => { const list = ids();
+  if (list.length < 3){ say('drawStatus','You need at least 3 people who saved their name.', true); return; }
+  const waiting = S.allowed.length - list.length;
+  if (!await ask(S.config.drawnAt ? 'Redraw all names?' : 'Draw names now?', (waiting > 0 ? `${waiting} invited ${waiting === 1 ? 'person has' : 'people have'} not saved a name yet and won't be included. ` : '') + (S.config.drawnAt ? 'Everyone gets a new person.' : 'Everyone can open their tag right away.'))) return;
+  const m = solve(list, S.excl.filter(p => list.includes(p[0]) && list.includes(p[1])));
+  if (!m){ say('drawStatus','No valid draw exists with these exclusions. Remove a pair and try again.', true); return; }
+  $('drawBtn').disabled = true; say('drawStatus','Drawing…');
+  try { const at = new Date().toISOString();
+    for (const old of (S.config.drawnIds || [])) if (!m[old]) await deleteDoc(doc(db,'assign',old));
+    for (const g of list) await setDoc(doc(db,'assign',g), Object.assign({ to: m[g], at }, payload(m[g])));
+    await saveConfig({ drawnAt: at, drawnIds: list });
+    say('drawStatus', `Done. ${list.length} people matched. Tell everyone to open "My person".`); }
+  catch(e){ say('drawStatus','The draw did not finish saving. Run it again.', true); }
+  $('drawBtn').disabled = false; };
+$('resetBtn').onclick = async () => { if (!await ask('Undo the draw?','Everyone loses their match until you draw again.')) return;
+  try { for (const g of (S.config.drawnIds || [])) await deleteDoc(doc(db,'assign',g)); await saveConfig({ drawnAt: null, drawnIds: [] }); say('drawStatus','Draw undone.'); }
+  catch(e){ say('drawStatus','Could not undo the draw.', true); } };
+$('evForm').addEventListener('submit', async e => { e.preventDefault();
+  try { await saveConfig({ date: $('eDate').value, budget: $('eBudget').value.trim(), message: $('eMsg').value.trim() }); say('evStatus','Saved.'); }
+  catch(er){ say('evStatus','Could not save details.', true); } });
+
+/* ---------- boot ---------- */
+function stopAll(){ S.unsubs.forEach(u => { try { u(); } catch(e){} }); S.unsubs = []; }
+async function start(user){
+  S.uid = user.uid; S.email = (user.email || '').toLowerCase(); $('meEmail').textContent = S.email;
+  gate('Checking your invite…');
+  try { await getDoc(doc(db,'private','exclusions')); S.owner = true; } catch(e){ S.owner = false; }
+  if (!S.owner){ let ok = false; try { ok = (await getDoc(doc(db,'allowed',S.email))).exists(); } catch(e){}
+    if (!ok){ $('deniedEmail').textContent = S.email; show('denied'); $('whoami').hidden = true; return; } }
+  try { await setDoc(doc(db,'members',S.uid), { email: S.email }); } catch(e){}
+  $('navOrg').hidden = !S.owner;
+  const subs = [
+    [collection(db,'profiles'), s => { const p = {}; s.forEach(d => p[d.id] = d.data()); S.profiles = p; queueSync(); }],
+    [doc(db,'config','main'), s => { S.config = s.exists() ? s.data() : {}; }],
+    [doc(db,'assign',S.uid), s => { S.assign = s.exists() ? s.data() : null; }],
+    [doc(db,'answers',S.uid), s => { S.myAns = s.exists() ? s.data() : null; }]];
+  if (S.owner) subs.push(
+    [collection(db,'answers'), s => { const p = {}; s.forEach(d => p[d.id] = d.data()); S.allAns = p; queueSync(); }],
+    [collection(db,'assign'), s => { const p = {}; s.forEach(d => p[d.id] = d.data()); S.assignAll = p; queueSync(); }],
+    [doc(db,'private','exclusions'), s => { S.excl = s.exists() ? (s.data().pairs || []).map(p => [p.a, p.b]) : []; }],
+    [collection(db,'allowed'), s => { S.allowed = s.docs.map(d => d.id); }],
+    [collection(db,'members'), s => { const p = {}; s.forEach(d => p[d.id] = d.data()); S.members = p; }]);
+  let pending = subs.length;
+  const timer = setTimeout(() => { if (!S.loaded) gate('The exchange can’t be reached yet. Check your connection; this page keeps trying.'); }, 10000);
+  subs.forEach(([ref, fn]) => { let first = true;
+    S.unsubs.push(onSnapshot(ref, s => { fn(s); if (first){ first = false; if (--pending === 0){ S.loaded = true; clearTimeout(timer); if (!location.hash) location.hash = S.owner ? 'organizer' : 'questionnaire'; render(); queueSync(); } } else render(); },
+      () => { clearTimeout(timer); gate('Lost connection to the exchange. Reload the page to continue.'); })); }); }
+
+onAuthStateChanged(auth, user => { stopAll(); S.loaded = false; formFilled = false;
+  if (user) { start(user); return; }
+  S.uid = null;
+  if (isSignInWithEmailLink(auth, location.href)){ const em = store.get('ss-email'); if (em) { gate('Signing you in…'); finishLink(em); } else show('confirm'); return; }
+  show('signin'); });
+</script>
+</body>
+</html>
