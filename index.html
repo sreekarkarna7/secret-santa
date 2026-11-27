@@ -120,9 +120,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
   <section id="v-denied" hidden>
     <div class="card">
-      <h2>You're not on the list yet</h2>
-      <p class="muted">You signed in as <strong id="deniedEmail"></strong>. Ask the organizer to add this email, or sign in with the email you gave them.</p>
-      <button type="button" class="ghost signout">Sign out</button>
+      <h2>Enter the join code</h2>
+      <p class="muted">You signed in as <strong id="deniedEmail"></strong>. Type the code from the organizer's message.</p>
+      <form id="joinForm" class="row">
+        <input id="joinCode" autocomplete="off" autocapitalize="characters" required placeholder="Join code" style="flex:1 1 200px;text-transform:uppercase">
+        <button type="submit">Join</button>
+      </form>
+      <div class="status" id="joinStatus" role="status"></div>
+      <p class="muted small" style="margin-top:14px">Wrong account? <button type="button" class="ghost signout" style="min-height:36px;padding:4px 12px">Sign out</button></p>
     </div>
   </section>
 
@@ -167,20 +172,30 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </section>
 
   <section id="v-organizer" hidden>
+    <form class="card" id="codeForm">
+      <h2>Join code</h2>
+      <p class="muted small">Send the link and this code in your group text. Anyone who signs in and enters it joins. Use something hard to guess, at least 6 characters.</p>
+      <div class="row"><input id="codeInput" maxlength="30" autocomplete="off" placeholder="JINGLE26" style="flex:1 1 200px;text-transform:uppercase"><button type="submit">Save code</button></div>
+      <label class="row" style="font-weight:600;margin-top:14px;cursor:pointer"><input type="checkbox" id="codeOpen" style="width:24px;min-height:24px"> Joining is open</label>
+      <p class="muted small">Turn this off once everyone has joined so nobody new can get in.</p>
+      <div class="status" id="codeStatus" role="status"></div>
+    </form>
     <div class="card">
-      <h2>Invite list</h2>
-      <p class="muted small">Only these emails can sign in. Only you can see this list. Paste one or more, separated by commas or new lines.</p>
-      <textarea id="inviteBox" placeholder="name@gmail.com, other@yahoo.com"></textarea>
-      <div class="row" style="margin-top:10px"><button type="button" id="inviteAdd">Add emails</button></div>
-      <div class="status" id="inviteStatus" role="status"></div>
-      <p class="small muted"><span id="joinCount">0</span> of <span id="inviteCount">0</span> invited have answered</p>
+      <h2>People</h2>
+      <p class="muted small">Everyone who joined, by email. Only you can see this list. Remove anyone you don't recognize before the draw.</p>
+      <p class="small muted"><span id="joinCount">0</span> of <span id="inviteCount">0</span> joined have answered</p>
       <div class="bar"><i id="joinBar" style="width:0"></i></div>
       <ul class="people" id="people"></ul>
       <p class="small muted" id="drawWarn"></p>
+      <details style="margin-top:12px"><summary class="small" style="cursor:pointer;min-height:32px">Add people by email instead</summary>
+        <textarea id="inviteBox" placeholder="name@gmail.com, other@yahoo.com" style="margin-top:8px"></textarea>
+        <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="inviteAdd">Add emails</button></div>
+      </details>
+      <div class="status" id="inviteStatus" role="status"></div>
     </div>
     <div class="card">
       <h2>Share the link</h2>
-      <p class="muted small">Send this to everyone by text or email. They sign in with the email you added.</p>
+      <p class="muted small">Send this with the join code by text or email.</p>
       <div class="row"><input id="shareUrl" readonly style="flex:1 1 240px"><button type="button" class="ghost" id="copyBtn">Copy</button></div>
     </div>
     <div class="card">
@@ -235,7 +250,7 @@ const HERE = location.origin + location.pathname;
 
 const S = { uid:null, email:'', owner:false, loaded:false, unsubs:[],
   profiles:{}, config:{}, assign:null, myAns:null,
-  allAns:{}, assignAll:{}, excl:[], allowed:[], members:{} };
+  allAns:{}, assignAll:{}, excl:[], allowed:[], members:{}, join:{} };
 
 /* ---------- questionnaire ---------- */
 const QS = [
@@ -323,7 +338,7 @@ function renderOrg(){ if (!S.owner) return;
     const status = !uid ? 'Not signed in yet' : n ? n + ' of ' + TOTALQ + ' answered' : 'Signed in, no answers';
     const who = uid && S.profiles[uid] && S.profiles[uid].name ? S.profiles[uid].name + ' · ' : '';
     return `<li><span style="overflow-wrap:anywhere">${esc(who)}<span class="muted small">${esc(e)}</span></span><span class="row"><span class="badge">${esc(status)}</span>${e !== S.email ? `<button class="ghost" data-rm="${esc(e)}">Remove</button>` : ''}</span></li>`; }).join('')
-    : '<li class="muted">No one invited yet. Add emails above, including your own.</li>';
+    : '<li class="muted">No one has joined yet. Save a join code, then send the link and code to the group.</li>';
   const drawnSet = new Set(S.config.drawnIds || []), list = ids();
   const late = S.config.drawnAt ? list.filter(id => !drawnSet.has(id)).length : 0, gone = S.config.drawnAt ? [...drawnSet].filter(id => !S.profiles[id]).length : 0;
   $('drawWarn').textContent = S.config.drawnAt ? (late || gone ? `People changed since the draw (${late} new, ${gone} removed). Redraw so everyone is matched.` : 'Draw done. Everyone listed has a person.') : '';
@@ -332,6 +347,7 @@ function renderOrg(){ if (!S.owner) return;
   $('exList').innerHTML = S.excl.length ? S.excl.map((p,i) => `<li><span>${esc(nameOf(p[0]))} and ${esc(nameOf(p[1]))}</span><button class="ghost" data-ex="${i}">Remove</button></li>`).join('') : '<li class="muted">No exclusions yet.</li>';
   $('drawBtn').textContent = S.config.drawnAt ? 'Redraw names' : 'Draw names'; $('resetBtn').hidden = !S.config.drawnAt;
   $('shareUrl').value = HERE;
+  if (!$('codeForm').contains(document.activeElement)){ $('codeInput').value = S.join.code || ''; $('codeOpen').checked = !!S.join.open; }
   if (!$('evForm').contains(document.activeElement)){ $('eDate').value = S.config.date || ''; $('eBudget').value = S.config.budget || ''; $('eMsg').value = S.config.message || ''; } }
 
 function render(){ if (!S.loaded) return; renderHeader(); fillForm(); renderMatch(); renderOrg(); route(); }
@@ -357,6 +373,15 @@ $('inviteAdd').onclick = async () => { const raw = $('inviteBox').value.split(/[
   try { for (const e of good) await setDoc(doc(db,'allowed',e), { addedAt: new Date().toISOString() });
     $('inviteBox').value = bad.join('\n'); say('inviteStatus', `Added ${good.length}.` + (bad.length ? ` Check these: ${bad.join(', ')}` : ''), !!bad.length); }
   catch(err){ say('inviteStatus','Could not add emails.', true); } };
+$('codeForm').addEventListener('submit', async e => { e.preventDefault(); const code = $('codeInput').value.trim().toUpperCase();
+  if (code.length < 4){ say('codeStatus','Use at least 4 characters. 6 or more is safer.', true); return; }
+  try { await setDoc(doc(db,'private','join'), { code, open: $('codeOpen').checked }); $('codeInput').value = code; say('codeStatus', $('codeOpen').checked ? 'Saved. Joining is open with code ' + code + '.' : 'Saved. Joining is closed.'); }
+  catch(err){ say('codeStatus','Could not save the code.', true); } });
+$('codeOpen').addEventListener('change', () => { if (S.join.code) $('codeForm').requestSubmit(); });
+$('joinForm').addEventListener('submit', async e => { e.preventDefault(); const code = $('joinCode').value.trim().toUpperCase(); if (!code) return;
+  say('joinStatus','Checking…');
+  try { await setDoc(doc(db,'allowed',S.email), { code, addedAt: new Date().toISOString() }); say('joinStatus','You\'re in!'); $('whoami').hidden = false; await enter(); }
+  catch(err){ say('joinStatus','That code didn\'t work, or joining is closed. Check the organizer\'s message.', true); } });
 $('copyBtn').onclick = async () => { try { await navigator.clipboard.writeText(HERE); $('copyBtn').textContent = 'Copied'; } catch(e){ $('shareUrl').select(); } setTimeout(() => $('copyBtn').textContent = 'Copy', 2000); };
 $('exAdd').onclick = async () => { const a = $('exA').value, b = $('exB').value;
   if (!a || !b || a === b){ say('exStatus','Pick two different people.', true); return; }
@@ -415,6 +440,9 @@ async function start(user){
   try { await getDoc(doc(db,'private','exclusions')); S.owner = true; } catch(e){ S.owner = false; }
   if (!S.owner){ let ok = false; try { ok = (await getDoc(doc(db,'allowed',S.email))).exists(); } catch(e){}
     if (!ok){ $('deniedEmail').textContent = S.email; show('denied'); $('whoami').hidden = true; return; } }
+  await enter();
+}
+async function enter(){
   try { await setDoc(doc(db,'members',S.uid), { email: S.email }); } catch(e){}
   $('navOrg').hidden = !S.owner;
   const subs = [
@@ -426,6 +454,7 @@ async function start(user){
     [collection(db,'answers'), s => { const p = {}; s.forEach(d => p[d.id] = d.data()); S.allAns = p; queueSync(); }],
     [collection(db,'assign'), s => { const p = {}; s.forEach(d => p[d.id] = d.data()); S.assignAll = p; queueSync(); }],
     [doc(db,'private','exclusions'), s => { S.excl = s.exists() ? (s.data().pairs || []).map(p => [p.a, p.b]) : []; }],
+    [doc(db,'private','join'), s => { S.join = s.exists() ? s.data() : {}; }],
     [collection(db,'allowed'), s => { S.allowed = s.docs.map(d => d.id); }],
     [collection(db,'members'), s => { const p = {}; s.forEach(d => p[d.id] = d.data()); S.members = p; }]);
   let pending = subs.length;
